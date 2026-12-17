@@ -328,14 +328,19 @@ function pop(){
 function dissolve(el,old){ // smart animate: new screen fades in over the old one
  el.animate([{opacity:0},{opacity:1}],{duration:D(T),easing:EO}).finished.then(()=>old.forEach(o=>o.remove()));
 }
-function replace(id){
- const cur=stack.pop(), el=mount(id); stack.push({id,el}); dissolve(el,[cur.el]); AFTER[id]?.(el); sync();
+function replace(id){ // instant: the result screen cuts in when loading finishes
+ const cur=stack.pop(), el=mount(id); stack.push({id,el}); cur.el.remove(); AFTER[id]?.(el); sync();
 }
-function reset(ids){
+function reset(ids){ // push: new screen slides in from the right, the old one is pushed off
  clearTimeout(timer);
  const old=stack.map(s=>s.el); stack=[];
  const el=mount(ids[0]); stack.push({id:ids[0],el}); AFTER[ids[0]]?.(el);
- if(old.length) dissolve(el,old);
+ if(old.length){
+  el.animate([{transform:'translateX(100%)'},{transform:'none'}],{duration:D(T),easing:EO});
+  const top=old[old.length-1]; old.slice(0,-1).forEach(o=>o.remove());
+  top.getAnimations().forEach(a=>a.cancel());
+  top.animate([{transform:'none'},{transform:'translateX(-100%)'}],{duration:D(T),easing:EO,fill:'forwards'}).finished.then(()=>top.remove());
+ }
  sync();
 }
 function go(id){
